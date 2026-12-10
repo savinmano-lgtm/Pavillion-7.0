@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pavilion Scoreboard</title>
+<style>
+/* NIGHT: dark background, softer whites, bright accents (less glare in the dark) */
+:root,:root[data-theme="night"]{
+  --bg:#05080A;--panel:#0F181D;--line:#2B3C46;--bw:1px;
+  --tx:#F4F7F8;--mut:#B3C4CA;--ac:#FFC93C;
+  --chip:#22343D;--chip-tx:#F4F7F8;
+  --wk:#FF6B63;--wk-tx:#1A0000;--bd:#4ADE80;--bd-tx:#04170B;--xt:#FFC93C;--xt-tx:#1F1500;
+  --btn:#1B2A32;
+}
+/* DAY: white background, near-black text, deep saturated colours, thick borders (stays readable in direct sun) */
+:root[data-theme="day"]{
+  --bg:#FFFFFF;--panel:#EEF2F5;--line:#1B2A33;--bw:3px;
+  --tx:#0A1014;--mut:#33444E;--ac:#0A4FB3;
+  --chip:#D6DFE5;--chip-tx:#0A1014;
+  --wk:#C62828;--wk-tx:#FFFFFF;--bd:#0B7A3B;--bd-tx:#FFFFFF;--xt:#FFB300;--xt-tx:#1A1000;
+  --btn:#DCE4E9;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{font-size:clamp(12px,2.1vmin,40px);color-scheme:light dark}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;height:100vh;overflow:hidden;padding:1.2rem 1.6rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.u{font-size:1.2rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.s{font-size:1.2rem;color:var(--mut)}
+main{height:100%;display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:auto 1fr;column-gap:1.6rem;row-gap:.8rem}
+.col{display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.banner{border:var(--bw) solid var(--line);border-radius:.8rem;padding:.55rem 1.1rem;background:var(--panel);font-size:1.7rem;font-weight:800;color:var(--ac)}
+#status{grid-column:1/-1;text-align:center;font-size:2.2rem;color:var(--tx);border-color:var(--ac)}
+/* LEFT */
+.team{font-size:3.6rem;font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.vs{font-size:1.35rem;color:var(--mut);margin-top:-.4rem}
+.score{font-size:11.5rem;font-weight:900;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score .sl{font-weight:400;color:var(--mut);margin:0 .05em}
+.pair{display:flex;gap:2.2rem;align-items:flex-end;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column}
+.stat b{font-size:3.6rem;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat b small{font-size:1.5rem;font-weight:700;color:var(--mut);margin-left:.3em}
+.extras b{font-size:2.2rem;font-weight:800;margin:0 .4em}
+.extras{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .3rem}
+.bowls{display:flex;flex-direction:column;gap:.6rem;margin-top:auto}
+.bw{background:var(--panel);border:var(--bw) solid var(--line);border-radius:.8rem;padding:.55rem 1rem}
+.bw .top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.bw .n{font-size:2rem;font-weight:800;overflow-wrap:anywhere}
+.bw .fg{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+.bw .lb{color:var(--mut);font-size:1.1rem;margin:.1rem 0 .3rem}
+.ch{display:flex;flex-wrap:wrap;gap:.4rem;min-height:2.5rem}
+.ch span{min-width:2.5rem;height:2.5rem;padding:0 .5rem;display:inline-flex;align-items:center;justify-content:center;border-radius:1.3rem;background:var(--chip);color:var(--chip-tx);font-size:1.35rem;font-weight:800}
+.ch span.w{background:var(--wk);color:var(--wk-tx)}
+.ch span.b{background:var(--bd);color:var(--bd-tx)}
+.ch span.x{background:var(--xt);color:var(--xt-tx)}
+.ch .none{background:none;color:var(--mut);font-weight:500;padding:0}
+/* RIGHT */
+.bats{display:flex;flex-direction:column;gap:.8rem;flex:1 1 auto;min-height:0}
+.bat{flex:1;background:var(--panel);border:var(--bw) solid var(--line);border-radius:.8rem;display:flex;flex-direction:column;overflow:hidden}
+.bat.on{border-color:var(--ac)}
+.bat .main{flex:1;display:grid;grid-template-columns:1fr auto;column-gap:1rem;align-items:center;padding:.6rem 1.1rem}
+.bat .nm{font-size:3.1rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.bat .rn{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bat .rn b{font-size:5.6rem;font-weight:900;line-height:1}
+.bat .rn span{font-size:2.1rem;font-weight:700;color:var(--mut);margin-left:.25em}
+.bat .foot{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-top:var(--bw) solid var(--line);padding:.4rem 1.1rem;font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.bat .mk{letter-spacing:.08em;font-size:1.25rem;color:var(--mut)}
+.bat.on .mk{color:var(--ac)}
+.bat .bd{color:var(--tx)}
+.card{background:var(--panel);border:var(--bw) solid var(--line);border-radius:.8rem;padding:.7rem 1.1rem}
+.card .v{font-size:2.3rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.card .v small{font-size:1.4rem;font-weight:600;color:var(--mut)}
+.card .d{font-size:1.4rem;color:var(--mut);margin-top:.1rem}
+.wait{display:grid;place-items:center;height:100%;text-align:center;color:var(--mut);font-size:2.2rem}
+#lost{position:fixed;left:1rem;bottom:1rem;background:var(--wk);color:var(--wk-tx);padding:.5rem 1rem;border-radius:.6rem;font-size:1.2rem;font-weight:700;z-index:5}
+#th{margin-left:auto;border:var(--bw) solid var(--line);background:var(--btn);color:var(--tx);border-radius:2rem;font:inherit;font-size:1.05rem;font-weight:700;padding:.35rem .9rem;min-height:2.4rem;cursor:pointer;opacity:.85}
+#th:hover,#th:focus-visible{opacity:1;outline:3px solid var(--ac)}
+@media (max-width:900px){body{height:auto;overflow:auto}main{display:block}.col{margin-bottom:.8rem}.score{font-size:7rem}}
+@media (prefers-reduced-motion:no-preference){.score,.stat b{transition:opacity .15s}}
+</style>
+</head>
+<body>
+<div id="lost" hidden role="status">Connection lost. Keep Pavilion open on the phone.</div>
+<div id="wait" class="wait" role="status">Waiting for a match to start…</div>
+<main id="sb" hidden>
+  <div id="status" class="banner" hidden role="status"></div>
+  <section class="col" aria-label="Score">
+    <div class="team" id="bat"></div>
+    <div class="vs" id="vs"></div>
+    <div class="score"><span class="sr">Score </span><span id="runs">0</span><span class="sl">/</span><span id="wk">0</span></div>
+    <div class="pair">
+      <div class="stat"><span class="u">Overs</span><b><span id="ov">0.0</span><small id="lim"></small></b></div>
+      <div class="stat"><span class="u">Run rate</span><b id="rr">0.00</b></div>
+    </div>
+    <div class="extras"><span class="u">Extras</span><b id="ex">0</b><span class="s" id="exd"></span><button id="th" type="button" aria-pressed="false">Night mode</button></div>
+    <div id="chase" class="banner" hidden></div>
+    <div class="bowls" id="bowls"></div>
+  </section>
+  <section class="col" aria-label="Batting">
+    <div class="bats" id="bats"></div>
+    <div class="card"><div class="u">Partnership</div><div class="v" id="ps"></div><div class="d" id="psn"></div></div>
+    <div class="card"><div class="u">Last wicket</div><div class="v" id="lw"></div><div class="d" id="lwd"></div></div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10<4?n%10:0]);
+/* Day / night colours: remembered per browser; first time it follows the clock (day 6am to 6pm). Press T or use the button to switch. */
+function theme(t,save){
+  document.documentElement.dataset.theme=t;
+  const b=$('#th');b.textContent=t==='day'?'Switch to night':'Switch to day';b.setAttribute('aria-pressed',t==='night');
+  if(save){try{localStorage.setItem('pv_theme',t)}catch(e){}}
+}
+(function(){
+  let t=null;try{t=localStorage.getItem('pv_theme')}catch(e){}
+  if(t!=='day'&&t!=='night'){const h=new Date().getHours();t=h>=6&&h<18?'day':'night'}
+  theme(t,false);
+  const flip=()=>theme(document.documentElement.dataset.theme==='day'?'night':'day',true);
+  $('#th').addEventListener('click',flip);
+  addEventListener('keydown',e=>{if(e.key==='t'||e.key==='T')flip()});
+})();
+function sb(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  if(!d||!d.ok){$('#sb').hidden=true;$('#wait').hidden=false;return}
+  $('#wait').hidden=true;$('#sb').hidden=false;
+  $('#bat').textContent=d.bat;
+  $('#vs').textContent='v '+d.bowl+' · '+(d.so?'Super over':ord(d.inn)+' innings');
+  $('#runs').textContent=d.r;$('#wk').textContent=d.w;
+  $('#ov').textContent=d.ov;$('#lim').textContent=d.lim?'/ '+d.lim:'';
+  $('#rr').textContent=d.rr;
+  const x=d.ex;$('#ex').textContent=x.t;
+  $('#exd').textContent='wd '+x.wd+' · nb '+x.nb+' · b '+x.b+' · lb '+x.lb+(x.pen?' · pen '+x.pen:'');
+  const ch=$('#chase');
+  if(d.tg){ch.hidden=false;ch.textContent=d.tg.need>0?'Need '+d.tg.need+' from '+d.tg.left+' ball'+(d.tg.left===1?'':'s')+' · Required rate '+d.tg.rrr:'Target '+d.tg.t+' reached'}
+  else if(d.test&&d.tl){ch.hidden=false;ch.textContent=d.tl}
+  else ch.hidden=true;
+  const st=$('#status');
+  if(d.state==='done'||d.res){st.hidden=false;st.textContent=d.res||'Match finished'}
+  else if(d.state==='break'){st.hidden=false;st.textContent='Innings break'}
+  else st.hidden=true;
+  // Batters (two at the crease, order stays fixed)
+  const b=$('#bats');b.replaceChildren();
+  for(let k=0;k<2;k++){
+    const p=d.bats[k],c=el('div','bat'+(p&&p.st?' on':'')),m=el('div','main');
+    if(!p){m.appendChild(el('div','nm','Waiting for batter…'));c.appendChild(m);b.appendChild(c);continue}
+    m.appendChild(el('div','nm',p.n));
+    const rn=el('div','rn');rn.appendChild(el('b','',p.r));rn.appendChild(el('span','','('+p.b+')'));m.appendChild(rn);
+    c.appendChild(m);
+    const f=el('div','foot');
+    f.appendChild(el('span','mk',p.st?'● ON STRIKE':'NON-STRIKER'));
+    f.appendChild(el('span','bd','4s '+p.f+'   ·   6s '+p.s));
+    c.appendChild(f);b.appendChild(c);
+  }
+  // Partnership and last wicket
+  $('#ps').textContent=d.ps.r+' runs';
+  const sm=document.createElement('small');sm.textContent=' ('+d.ps.b+' ball'+(d.ps.b===1?'':'s')+')';$('#ps').appendChild(sm);
+  $('#psn').textContent=d.ps.a.join(' & ');
+  if(d.lw){
+    $('#lw').textContent=d.lw.n+' ';
+    const q=document.createElement('small');q.textContent=d.lw.r+' ('+d.lw.b+')';$('#lw').appendChild(q);
+    $('#lwd').textContent=d.lw.how+' · '+d.lw.at+' after '+d.lw.ov+' overs';
+  }else{$('#lw').textContent='No wickets yet';$('#lwd').textContent=''}
+  // Bowlers: 1 = current over, 2 = previous over
+  const w=$('#bowls');w.replaceChildren();
+  d.bowls.forEach(p=>{
+    const r=el('div','bw'),t=el('div','top');
+    t.appendChild(el('span','n',p.n));t.appendChild(el('span','fg',p.fig));r.appendChild(t);
+    r.appendChild(el('div','lb',p.lab+' · '+p.r+' run'+(p.r===1?'':'s')+' · O-M-R-W'));
+    const c=el('div','ch');
+    if(!p.balls.length)c.appendChild(el('span','none','No balls yet'));
+    p.balls.forEach(q=>c.appendChild(el('span',q.c,q.t)));
+    r.appendChild(c);w.appendChild(r);
+  });
+  if(!d.bowls.length){const r=el('div','bw');r.appendChild(el('div','n','Waiting for the first over…'));w.appendChild(r)}
+}
+window.sb=sb;
+(function init(){
+  let first=null;
+  try{if(window.PavilionSB&&PavilionSB.latest)first=PavilionSB.latest()}catch(e){}
+  if(!first){try{first=localStorage.getItem('pv_sb')}catch(e){}}
+  if(first)sb(first);
+  try{const bc=new BroadcastChannel('pv_sb');bc.onmessage=e=>sb(e.data)}catch(e){}
+  if(/^https?:$/.test(location.protocol)&&location.hostname!=='appassets.androidplatform.net'){
+    let last='',bad=0;
+    const poll=()=>fetch('/state',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{bad=0;$('#lost').hidden=true;if(t&&t!==last){last=t;sb(t)}}).catch(()=>{if(++bad>=3)$('#lost').hidden=false}).finally(()=>setTimeout(poll,1000));
+    poll();
+  }
+  addEventListener('storage',e=>{if(e.key==='pv_sb'&&e.newValue)sb(e.newValue)});
+})();
+</script>
+</body>
+</html>
